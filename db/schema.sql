@@ -1,6 +1,3 @@
--- Schéma PostgreSQL - Gestion d'un restaurant
--- À exécuter : psql -U postgres -d restaurant_db -f schema.sql
-
 CREATE TABLE IF NOT EXISTS table_restaurant (
     idtable      VARCHAR(20) PRIMARY KEY,
     designation  VARCHAR(100) NOT NULL,

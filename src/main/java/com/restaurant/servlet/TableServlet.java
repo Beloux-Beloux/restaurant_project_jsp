@@ -30,6 +30,13 @@ public class TableServlet extends HttpServlet {
                 return;
             }
 
+            if ("edit".equals(action)) {
+                TableRestaurant table = tableDAO.findById(req.getParameter("idtable"));
+                req.setAttribute("editTable", table);
+                req.setAttribute("tables", tableDAO.findAll());
+                req.getRequestDispatcher("/WEB-INF/views/tables.jsp").forward(req, resp);
+                return;
+            }
             req.setAttribute("tables", tableDAO.findAll());
             req.getRequestDispatcher("/WEB-INF/views/tables.jsp").forward(req, resp);
 
@@ -42,22 +49,21 @@ public class TableServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
 
+        String action = req.getParameter("action");
         String idtable = req.getParameter("idtable");
         String designation = req.getParameter("designation");
         boolean occupation = "on".equals(req.getParameter("occupation"));
 
         try {
-            TableRestaurant existing = tableDAO.findById(idtable);
             TableRestaurant t = new TableRestaurant(idtable, designation, occupation);
 
-            if (existing == null) {
+            if ("create".equals(action)) {
                 tableDAO.create(t);
-            } else {
+            } else if ("update".equals(action)) {
                 tableDAO.update(t);
             }
 
             resp.sendRedirect("tables");
-
         } catch (SQLException e) {
             throw new ServletException("Erreur d'accès à la base de données", e);
         }

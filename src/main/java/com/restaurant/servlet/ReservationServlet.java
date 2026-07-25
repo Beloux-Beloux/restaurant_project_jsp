@@ -32,6 +32,14 @@ public class ReservationServlet extends HttpServlet {
                 resp.sendRedirect("reservations");
                 return;
             }
+            if ("edit".equals(action)) {
+                Reservation reserv = reservationDAO.findById(req.getParameter("idreserv"));
+                req.setAttribute("editReserv", reserv);
+                req.setAttribute("reservations", reservationDAO.findAll());
+                req.setAttribute("tables", tableDAO.findAll());
+                req.getRequestDispatcher("/WEB-INF/views/reservations.jsp").forward(req, resp);
+                return;
+            }
 
             req.setAttribute("reservations", reservationDAO.findAll());
             req.setAttribute("tables", tableDAO.findAll());
@@ -46,18 +54,25 @@ public class ReservationServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
 
+        String action = req.getParameter("action");
         String idreserv = req.getParameter("idreserv");
         String idtable = req.getParameter("idtable");
         String nomcli = req.getParameter("nomcli");
-        String dateReserveStr = req.getParameter("dateReserve"); // format datetime-local : yyyy-MM-ddTHH:mm
+        String dateReserveStr = req.getParameter("dateReserve");
 
         LocalDateTime dateReserve = LocalDateTime.parse(dateReserveStr);
-        LocalDateTime dateDeReserv = LocalDateTime.now(); // date à laquelle la réservation est enregistrée
-
+        LocalDateTime dateDeReserv = LocalDateTime.now();
         Reservation r = new Reservation(idreserv, idtable, dateDeReserv, dateReserve, nomcli);
 
         try {
-            reservationDAO.create(r);
+            if ("create".equals(action)) {
+                reservationDAO.create(r);
+            } else if ("update".equals(action)) {
+                // Supprimer et recréer (car clé primaire)
+                reservationDAO.delete(idreserv);
+                r.setDateDeReserv(LocalDateTime.now()); // mise à jour de la date
+                reservationDAO.create(r);
+            }
             resp.sendRedirect("reservations");
 
         } catch (ReservationDAO.TableDejaReserveeException e) {
@@ -69,7 +84,6 @@ public class ReservationServlet extends HttpServlet {
                 throw new ServletException("Erreur d'accès à la base de données", ex);
             }
             req.getRequestDispatcher("/WEB-INF/views/reservations.jsp").forward(req, resp);
-
         } catch (SQLException e) {
             throw new ServletException("Erreur d'accès à la base de données", e);
         }

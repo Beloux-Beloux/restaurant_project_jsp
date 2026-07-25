@@ -1,7 +1,3 @@
--- Données de test - Gestion d'un restaurant
--- À exécuter APRÈS schema.sql :
--- sudo -u postgres psql -d restaurant_db -f db/seed.sql
-
 -- ============================
 -- TABLE_RESTAURANT
 -- ============================

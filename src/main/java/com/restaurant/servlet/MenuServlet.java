@@ -31,6 +31,15 @@ public class MenuServlet extends HttpServlet {
                 return;
             }
 
+            if ("edit".equals(action)) {
+                Menu plat = menuDAO.findById(req.getParameter("idplat"));
+                req.setAttribute("editPlat", plat);
+                req.setAttribute("plats", menuDAO.findAll());
+                req.getRequestDispatcher("/WEB-INF/views/menu.jsp").forward(req, resp);
+                return;
+            }
+
+
             if (keyword != null && !keyword.isBlank()) {
                 req.setAttribute("plats", menuDAO.searchByName(keyword));
                 req.setAttribute("keyword", keyword);
@@ -45,26 +54,23 @@ public class MenuServlet extends HttpServlet {
         }
     }
 
-    @Override
+   @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
 
+        String action = req.getParameter("action");
         String idplat = req.getParameter("idplat");
         String nomplat = req.getParameter("nomplat");
         int pu = Integer.parseInt(req.getParameter("pu"));
 
         try {
-            Menu existing = menuDAO.findById(idplat);
             Menu m = new Menu(idplat, nomplat, pu);
-
-            if (existing == null) {
+            if ("create".equals(action)) {
                 menuDAO.create(m);
-            } else {
+            } else if ("update".equals(action)) {
                 menuDAO.update(m);
             }
-
             resp.sendRedirect("menu");
-
         } catch (SQLException e) {
             throw new ServletException("Erreur d'accès à la base de données", e);
         }
