@@ -2,6 +2,7 @@
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/dao/MenuDAO.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/dao/ReservationDAO.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/dao/TableDAO.java
+/run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/filter/AuthFilter.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/model/Commande.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/model/LigneCommande.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/model/Menu.java
@@ -9,9 +10,13 @@
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/model/TableRestaurant.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/servlet/AdditionServlet.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/servlet/CommandeServlet.java
+/run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/servlet/LoginServlet.java
+/run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/servlet/LogoutServlet.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/servlet/MenuServlet.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/servlet/RapportServlet.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/servlet/ReservationServlet.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/servlet/TableServlet.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/util/DBConnection.java
+/run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/util/Flasher.java
+/run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/util/IdGenerator.java
 /run/media/mampitarivo/245C7E4E5C7E1B2E/projet/porfolio/restaurant-app/src/main/java/com/restaurant/util/MontantFormatter.java

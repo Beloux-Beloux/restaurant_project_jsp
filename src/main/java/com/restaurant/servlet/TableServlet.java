@@ -2,6 +2,8 @@ package com.restaurant.servlet;
 
 import com.restaurant.dao.TableDAO;
 import com.restaurant.model.TableRestaurant;
+import com.restaurant.util.Flasher;
+import com.restaurant.util.IdGenerator;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -11,6 +13,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.List;
 
 @WebServlet("/tables")
 public class TableServlet extends HttpServlet {
@@ -25,7 +28,9 @@ public class TableServlet extends HttpServlet {
 
         try {
             if ("delete".equals(action)) {
-                tableDAO.delete(req.getParameter("idtable"));
+                String id = req.getParameter("idtable");
+                tableDAO.delete(id);
+                Flasher.success(req, "Table " + id + " supprimée avec succès.");
                 resp.sendRedirect("tables");
                 return;
             }
@@ -33,11 +38,19 @@ public class TableServlet extends HttpServlet {
             if ("edit".equals(action)) {
                 TableRestaurant table = tableDAO.findById(req.getParameter("idtable"));
                 req.setAttribute("editTable", table);
-                req.setAttribute("tables", tableDAO.findAll());
-                req.getRequestDispatcher("/WEB-INF/views/tables.jsp").forward(req, resp);
-                return;
             }
-            req.setAttribute("tables", tableDAO.findAll());
+
+            // Génération auto du prochain ID si pas d'édition
+            if (!"edit".equals(action)) {
+                try {
+                    req.setAttribute("nextId", IdGenerator.nextTableId());
+                } catch (SQLException e) {
+                    req.setAttribute("nextId", "T???");
+                }
+            }
+
+            List<TableRestaurant> tables = tableDAO.findAll();
+            req.setAttribute("tables", tables);
             req.getRequestDispatcher("/WEB-INF/views/tables.jsp").forward(req, resp);
 
         } catch (SQLException e) {
@@ -58,12 +71,20 @@ public class TableServlet extends HttpServlet {
             TableRestaurant t = new TableRestaurant(idtable, designation, occupation);
 
             if ("create".equals(action)) {
+                if (tableDAO.findById(idtable) != null) {
+                    Flasher.error(req, "Une table avec l'ID " + idtable + " existe déjà.");
+                    resp.sendRedirect("tables");
+                    return;
+                }
                 tableDAO.create(t);
+                Flasher.success(req, "Table " + idtable + " créée avec succès.");
             } else if ("update".equals(action)) {
                 tableDAO.update(t);
+                Flasher.success(req, "Table " + idtable + " mise à jour.");
             }
 
             resp.sendRedirect("tables");
+
         } catch (SQLException e) {
             throw new ServletException("Erreur d'accès à la base de données", e);
         }

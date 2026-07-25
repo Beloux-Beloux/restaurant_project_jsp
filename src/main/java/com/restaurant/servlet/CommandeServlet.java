@@ -5,6 +5,10 @@ import com.restaurant.dao.MenuDAO;
 import com.restaurant.dao.TableDAO;
 import com.restaurant.model.Commande;
 import com.restaurant.model.LigneCommande;
+import com.restaurant.model.Menu;
+import com.restaurant.model.TableRestaurant;
+import com.restaurant.util.Flasher;
+import com.restaurant.util.IdGenerator;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -35,15 +39,26 @@ public class CommandeServlet extends HttpServlet {
 
         try {
             if ("delete".equals(action)) {
-                commandeDAO.delete(req.getParameter("idcom"));
+                String id = req.getParameter("idcom");
+                commandeDAO.delete(id);
+                Flasher.success(req, "Commande " + id + " supprimée.");
                 resp.sendRedirect("commandes");
                 return;
             }
 
             if ("payer".equals(action)) {
-                commandeDAO.payerEtLibererTable(req.getParameter("idcom"));
+                String id = req.getParameter("idcom");
+                commandeDAO.payerEtLibererTable(id);
+                Flasher.success(req, "Commande " + id + " payée. Table libérée.");
                 resp.sendRedirect("commandes");
                 return;
+            }
+
+            // Prochain ID
+            try {
+                req.setAttribute("nextId", IdGenerator.nextCommandeId());
+            } catch (SQLException e) {
+                req.setAttribute("nextId", "C???");
             }
 
             String dateDebutStr = req.getParameter("dateDebut");
@@ -54,20 +69,20 @@ public class CommandeServlet extends HttpServlet {
                 LocalDate debut = LocalDate.parse(dateDebutStr);
                 LocalDate fin = (dateFinStr != null && !dateFinStr.isBlank())
                         ? LocalDate.parse(dateFinStr) : debut;
-
                 commandes = commandeDAO.findByDateRange(
-                        debut.atStartOfDay(),
-                        fin.atTime(LocalTime.MAX)
-                );
+                        debut.atStartOfDay(), fin.atTime(LocalTime.MAX));
                 req.setAttribute("dateDebut", dateDebutStr);
                 req.setAttribute("dateFin", dateFinStr);
             } else {
                 commandes = commandeDAO.findAll();
             }
 
+            List<Menu> plats = menuDAO.findAll();
+            List<TableRestaurant> tables = tableDAO.findAll();
+
             req.setAttribute("commandes", commandes);
-            req.setAttribute("plats", menuDAO.findAll());
-            req.setAttribute("tables", tableDAO.findAll());
+            req.setAttribute("plats", plats);
+            req.setAttribute("tables", tables);
             req.getRequestDispatcher("/WEB-INF/views/commandes.jsp").forward(req, resp);
 
         } catch (SQLException e) {
@@ -81,15 +96,15 @@ public class CommandeServlet extends HttpServlet {
 
         String idcom = req.getParameter("idcom");
         String nomcli = req.getParameter("nomcli");
-        String typecom = req.getParameter("typecom"); // SUR_TABLE ou A_EMPORTER
+        String typecom = req.getParameter("typecom");
         String idtable = "SUR_TABLE".equals(typecom) ? req.getParameter("idtable") : null;
 
         String[] idplats = req.getParameterValues("idplat[]");
         String[] quantites = req.getParameterValues("quantite[]");
 
         Commande c = new Commande(idcom, nomcli, typecom, idtable, LocalDateTime.now());
-
         List<LigneCommande> lignes = new ArrayList<>();
+
         if (idplats != null) {
             for (int i = 0; i < idplats.length; i++) {
                 if (idplats[i] == null || idplats[i].isBlank()) continue;
@@ -102,19 +117,11 @@ public class CommandeServlet extends HttpServlet {
 
         try {
             commandeDAO.create(c);
+            Flasher.success(req, "Commande " + idcom + " créée avec succès.");
             resp.sendRedirect("commandes");
-
         } catch (CommandeDAO.TableOccupeeException e) {
-            req.setAttribute("erreur", e.getMessage());
-            try {
-                req.setAttribute("commandes", commandeDAO.findAll());
-                req.setAttribute("plats", menuDAO.findAll());
-                req.setAttribute("tables", tableDAO.findAll());
-            } catch (SQLException ex) {
-                throw new ServletException("Erreur d'accès à la base de données", ex);
-            }
-            req.getRequestDispatcher("/WEB-INF/views/commandes.jsp").forward(req, resp);
-
+            Flasher.error(req, e.getMessage());
+            resp.sendRedirect("commandes");
         } catch (SQLException e) {
             throw new ServletException("Erreur d'accès à la base de données", e);
         }

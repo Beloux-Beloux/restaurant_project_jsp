@@ -14,10 +14,6 @@ import java.util.List;
 
 public class ReservationDAO {
 
-    /**
-     * Durée pendant laquelle une réservation bloque la table (en heures).
-     * Ex : réservation à 19h00 -> la table est protégée de 19h00 à 21h00.
-     */
     public static final int DUREE_RESERVATION_HEURES = 2;
 
     public static class TableDejaReserveeException extends Exception {
@@ -28,14 +24,10 @@ public class ReservationDAO {
         String sql = "SELECT idreserv, idtable, date_de_reserv, date_reserve, nomcli " +
                      "FROM reserver ORDER BY date_reserve";
         List<Reservation> result = new ArrayList<>();
-
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                result.add(map(rs));
-            }
+            while (rs.next()) result.add(map(rs));
         }
         return result;
     }
@@ -43,10 +35,8 @@ public class ReservationDAO {
     public Reservation findById(String idreserv) throws SQLException {
         String sql = "SELECT idreserv, idtable, date_de_reserv, date_reserve, nomcli " +
                      "FROM reserver WHERE idreserv = ?";
-
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setString(1, idreserv);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? map(rs) : null;
@@ -54,27 +44,21 @@ public class ReservationDAO {
         }
     }
 
-    /**
-     * Crée une réservation, en vérifiant qu'aucune autre réservation ne
-     * chevauche le même créneau pour la même table.
-     */
     public void create(Reservation r) throws SQLException, TableDejaReserveeException {
         try (Connection conn = DBConnection.getConnection()) {
-
+            // Vérification conflit
             String checkSql = """
                 SELECT 1 FROM reserver
                 WHERE idtable = ?
-                AND date_reserve < ?
-                AND (date_reserve + (? * INTERVAL '1 hour')) > ?
+                  AND date_reserve < ?
+                  AND (date_reserve + (? * INTERVAL '1 hour')) > ?
                 """;
             LocalDateTime finCreneau = r.getDateReserve().plusHours(DUREE_RESERVATION_HEURES);
-
             try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
                 ps.setString(1, r.getIdtable());
                 ps.setTimestamp(2, Timestamp.valueOf(finCreneau));
                 ps.setInt(3, DUREE_RESERVATION_HEURES);
                 ps.setTimestamp(4, Timestamp.valueOf(r.getDateReserve()));
-
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         throw new TableDejaReserveeException(
@@ -84,7 +68,7 @@ public class ReservationDAO {
             }
 
             String insertSql = "INSERT INTO reserver (idreserv, idtable, date_de_reserv, date_reserve, nomcli) " +
-                                "VALUES (?, ?, ?, ?, ?)";
+                               "VALUES (?, ?, ?, ?, ?)";
             try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
                 ps.setString(1, r.getIdreserv());
                 ps.setString(2, r.getIdtable());
@@ -100,32 +84,24 @@ public class ReservationDAO {
         String sql = "DELETE FROM reserver WHERE idreserv = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setString(1, idreserv);
             ps.executeUpdate();
         }
     }
 
-    /**
-     * Indique si la table est couverte par une réservation active à l'instant donné.
-     * Utilisé par CommandeDAO pour empêcher un client "sur place" de prendre
-     * une table réservée pendant le créneau de réservation.
-     */
     public boolean estReserveeA(String idtable, LocalDateTime instant) throws SQLException {
         String sql = """
             SELECT 1 FROM reserver
             WHERE idtable = ?
-            AND date_reserve <= ?
-            AND (date_reserve + (? * INTERVAL '1 hour')) > ?
+              AND date_reserve <= ?
+              AND (date_reserve + (? * INTERVAL '1 hour')) > ?
             """;
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setString(1, idtable);
             ps.setTimestamp(2, Timestamp.valueOf(instant));
             ps.setInt(3, DUREE_RESERVATION_HEURES);
             ps.setTimestamp(4, Timestamp.valueOf(instant));
-
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }

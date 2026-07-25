@@ -1,6 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%
+    com.restaurant.util.Flasher.FlashMessage flash = com.restaurant.util.Flasher.consume(request);
+    if (flash != null) request.setAttribute("flash", flash);
+%>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -19,7 +23,7 @@
                 <select name="idplat[]" required style="padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:0.9rem;flex:1;">
                     <option value="">Sélectionner un plat</option>
                     <c:forEach var="p" items="${plats}">
-                        <option value="${p.idplat}">${p.nomplat} (<fmt:formatNumber value="${p.pu}" type="number" groupingUsed="true"/> Ar)</option>
+                        <option value="${p.idplat}"><c:out value="${p.nomplat}" /> (<fmt:formatNumber value="${p.pu}" type="number" groupingUsed="true"/> Ar)</option>
                     </c:forEach>
                 </select>
                 <input type="number" name="quantite[]" placeholder="Qté" min="1" value="1" required style="padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:0.9rem;width:80px;">
@@ -45,6 +49,9 @@
             <a href="${pageContext.request.contextPath}/commandes" class="active">🧾 Commandes</a>
             <a href="${pageContext.request.contextPath}/reservations">📅 Réservations</a>
             <a href="${pageContext.request.contextPath}/rapport">📊 Rapport</a>
+            <div style="margin-top:20px;border-top:1px solid rgba(255,255,255,0.08);padding-top:16px;">
+                <a href="${pageContext.request.contextPath}/logout" style="color:rgba(255,255,255,0.5);">🚪 Déconnexion</a>
+            </div>
         </nav>
         <div class="sidebar-footer">&copy; 2026 Restaurant Management System</div>
     </aside>
@@ -60,9 +67,12 @@
             <p>Créez et suivez les commandes des clients</p>
         </div>
 
-        <!-- Message d'erreur -->
-        <c:if test="${not empty erreur}">
-            <div class="alert alert-error">⚠️ ${erreur}</div>
+        <!-- Flash -->
+        <c:if test="${not empty flash}">
+            <div class="alert alert-${flash.type}">
+                ${flash.type == 'success' ? '✅' : flash.type == 'error' ? '⚠️' : 'ℹ️'}
+                <c:out value="${flash.message}" />
+            </div>
         </c:if>
 
         <!-- Filtre -->
@@ -88,7 +98,7 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="idcom">ID Commande</label>
-                        <input type="text" id="idcom" name="idcom" placeholder="Ex: C001" required>
+                        <input type="text" id="idcom" name="idcom" value="${nextId}" placeholder="Ex: C001" required readonly style="background:#f1f5f9;">
                     </div>
                     <div class="form-group">
                         <label for="nomcli">Nom du client</label>
@@ -108,7 +118,7 @@
                             <option value="">Sélectionner...</option>
                             <c:forEach var="t" items="${tables}">
                                 <option value="${t.idtable}" ${t.occupation ? 'disabled' : ''}>
-                                    ${t.idtable} - ${t.designation} ${t.occupation ? '(Occupée)' : '(Libre)'}
+                                    <c:out value="${t.idtable}" /> - <c:out value="${t.designation}" /> ${t.occupation ? '(Occupée)' : '(Libre)'}
                                 </option>
                             </c:forEach>
                         </select>
@@ -117,12 +127,11 @@
 
                 <h4 style="margin-top:20px;margin-bottom:12px;color:#1a3a4a;">🛒 Plats commandés</h4>
                 <div id="plats-container">
-                    <!-- Première ligne de plat -->
                     <div style="display:flex;gap:10px;align-items:center;">
                         <select name="idplat[]" required style="padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:0.9rem;flex:1;">
                             <option value="">Sélectionner un plat</option>
                             <c:forEach var="p" items="${plats}">
-                                <option value="${p.idplat}">${p.nomplat} (<fmt:formatNumber value="${p.pu}" type="number" groupingUsed="true"/> Ar)</option>
+                                <option value="${p.idplat}"><c:out value="${p.nomplat}" /> (<fmt:formatNumber value="${p.pu}" type="number" groupingUsed="true"/> Ar)</option>
                             </c:forEach>
                         </select>
                         <input type="number" name="quantite[]" placeholder="Qté" min="1" value="1" required style="padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:0.9rem;width:80px;">
@@ -136,7 +145,7 @@
             </form>
         </div>
 
-        <!-- Liste des commandes -->
+        <!-- Liste -->
         <div class="card">
             <div class="card-header">
                 <h2>Liste des commandes</h2>
@@ -144,10 +153,7 @@
             </div>
             <c:choose>
                 <c:when test="${empty commandes}">
-                    <div class="empty-state">
-                        <div class="empty-icon">🧾</div>
-                        <p>Aucune commande trouvée.</p>
-                    </div>
+                    <div class="empty-state"><div class="empty-icon">🧾</div><p>Aucune commande trouvée.</p></div>
                 </c:when>
                 <c:otherwise>
                     <div class="table-wrapper">
@@ -165,8 +171,8 @@
                             <tbody>
                                 <c:forEach var="c" items="${commandes}">
                                     <tr>
-                                        <td><strong>${c.idcom}</strong></td>
-                                        <td>${c.nomcli}</td>
+                                        <td><strong><c:out value="${c.idcom}" /></strong></td>
+                                        <td><c:out value="${c.nomcli}" /></td>
                                         <td>
                                             <c:choose>
                                                 <c:when test="${c.typecom == 'SUR_TABLE'}">
@@ -177,27 +183,15 @@
                                                 </c:otherwise>
                                             </c:choose>
                                         </td>
-                                        <td>${c.idtable != null ? c.idtable : '—'}</td>
-                                        <td>${c.datecomAffichage}</td>
+                                        <td><c:out value="${c.idtable != null ? c.idtable : '—'}" /></td>
+                                        <td><c:out value="${c.datecomAffichage}" /></td>
                                         <td>
                                             <div class="actions-group">
-                                                <!-- BOUTON ADDITION PDF -->
-                                                <a href="${pageContext.request.contextPath}/addition?idcom=${c.idcom}" 
-                                                   target="_blank" class="btn btn-primary btn-xs btn-icon" data-tooltip="Télécharger l'addition PDF">
-                                                    📄 PDF
-                                                </a>
-                                                <!-- BOUTON PAYER -->
-                                                <a href="${pageContext.request.contextPath}/commandes?action=payer&idcom=${c.idcom}" 
-                                                   class="btn btn-success btn-xs btn-icon"
-                                                   onclick="return confirm('Confirmer le paiement de la commande ${c.idcom} ?')" data-tooltip="Marquer comme payée">
-                                                    ✅ Payer
-                                                </a>
-                                                <!-- BOUTON SUPPRIMER -->
-                                                <a href="${pageContext.request.contextPath}/commandes?action=delete&idcom=${c.idcom}" 
-                                                   class="btn btn-danger btn-xs btn-icon"
-                                                   onclick="return confirm('Supprimer la commande ${c.idcom} ?')" data-tooltip="Supprimer">
-                                                    🗑️ Suppr.
-                                                </a>
+                                                <a href="${pageContext.request.contextPath}/addition?idcom=${c.idcom}" target="_blank" class="btn btn-primary btn-xs btn-icon">📄 PDF</a>
+                                                <a href="#" class="btn btn-success btn-xs btn-icon"
+                                                   onclick="confirmAction('Confirmer le paiement de la commande ${c.idcom} ?','${pageContext.request.contextPath}/commandes?action=payer&idcom=${c.idcom}');return false;">✅ Payer</a>
+                                                <a href="#" class="btn btn-danger btn-xs btn-icon"
+                                                   onclick="confirmAction('Supprimer la commande ${c.idcom} ?','${pageContext.request.contextPath}/commandes?action=delete&idcom=${c.idcom}');return false;">🗑️ Suppr.</a>
                                             </div>
                                         </td>
                                     </tr>
@@ -209,5 +203,40 @@
             </c:choose>
         </div>
     </main>
+
+    <!-- Modal -->
+    <div id="confirmModal" class="modal-overlay" style="display:none;">
+        <div class="modal-box">
+            <h3>Confirmation</h3>
+            <p id="confirmMsg"></p>
+            <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;">
+                <button onclick="closeModal()" class="btn btn-outline">Annuler</button>
+                <a href="#" id="confirmYes" class="btn btn-danger">Confirmer</a>
+            </div>
+        </div>
+    </div>
+    <script>
+        function confirmAction(msg, url) {
+            document.getElementById('confirmMsg').textContent = msg;
+            document.getElementById('confirmYes').href = url;
+            document.getElementById('confirmModal').style.display = 'flex';
+        }
+        function closeModal() { document.getElementById('confirmModal').style.display = 'none'; }
+        document.getElementById('confirmModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+    </script>
+    <style>
+        .modal-overlay {
+            position:fixed;top:0;left:0;width:100%;height:100%;
+            background:rgba(0,0,0,0.4);backdrop-filter:blur(4px);
+            display:flex;align-items:center;justify-content:center;z-index:9999;
+        }
+        .modal-box {
+            background:#fff;border-radius:16px;padding:32px;
+            max-width:440px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.2);
+        }
+        .modal-box h3 { margin-bottom:12px;color:#1a3a4a; }
+    </style>
 </body>
 </html>

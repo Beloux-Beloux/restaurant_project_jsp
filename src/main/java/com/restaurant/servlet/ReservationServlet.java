@@ -3,6 +3,8 @@ package com.restaurant.servlet;
 import com.restaurant.dao.ReservationDAO;
 import com.restaurant.dao.TableDAO;
 import com.restaurant.model.Reservation;
+import com.restaurant.util.Flasher;
+import com.restaurant.util.IdGenerator;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -13,6 +15,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @WebServlet("/reservations")
 public class ReservationServlet extends HttpServlet {
@@ -28,20 +31,29 @@ public class ReservationServlet extends HttpServlet {
 
         try {
             if ("delete".equals(action)) {
-                reservationDAO.delete(req.getParameter("idreserv"));
+                String id = req.getParameter("idreserv");
+                reservationDAO.delete(id);
+                Flasher.success(req, "Réservation " + id + " annulée.");
                 resp.sendRedirect("reservations");
                 return;
             }
+
             if ("edit".equals(action)) {
                 Reservation reserv = reservationDAO.findById(req.getParameter("idreserv"));
                 req.setAttribute("editReserv", reserv);
-                req.setAttribute("reservations", reservationDAO.findAll());
-                req.setAttribute("tables", tableDAO.findAll());
-                req.getRequestDispatcher("/WEB-INF/views/reservations.jsp").forward(req, resp);
-                return;
             }
 
-            req.setAttribute("reservations", reservationDAO.findAll());
+            // Prochain ID
+            if (!"edit".equals(action)) {
+                try {
+                    req.setAttribute("nextId", IdGenerator.nextReservationId());
+                } catch (SQLException e) {
+                    req.setAttribute("nextId", "R???");
+                }
+            }
+
+            List<Reservation> reservations = reservationDAO.findAll();
+            req.setAttribute("reservations", reservations);
             req.setAttribute("tables", tableDAO.findAll());
             req.getRequestDispatcher("/WEB-INF/views/reservations.jsp").forward(req, resp);
 
@@ -60,30 +72,26 @@ public class ReservationServlet extends HttpServlet {
         String nomcli = req.getParameter("nomcli");
         String dateReserveStr = req.getParameter("dateReserve");
 
-        LocalDateTime dateReserve = LocalDateTime.parse(dateReserveStr);
-        LocalDateTime dateDeReserv = LocalDateTime.now();
-        Reservation r = new Reservation(idreserv, idtable, dateDeReserv, dateReserve, nomcli);
-
         try {
+            LocalDateTime dateReserve = LocalDateTime.parse(dateReserveStr);
+            LocalDateTime dateDeReserv = LocalDateTime.now();
+            Reservation r = new Reservation(idreserv, idtable, dateDeReserv, dateReserve, nomcli);
+
             if ("create".equals(action)) {
                 reservationDAO.create(r);
+                Flasher.success(req, "Réservation " + idreserv + " enregistrée.");
             } else if ("update".equals(action)) {
-                // Supprimer et recréer (car clé primaire)
                 reservationDAO.delete(idreserv);
-                r.setDateDeReserv(LocalDateTime.now()); // mise à jour de la date
+                r.setDateDeReserv(LocalDateTime.now());
                 reservationDAO.create(r);
+                Flasher.success(req, "Réservation " + idreserv + " mise à jour.");
             }
+
             resp.sendRedirect("reservations");
 
         } catch (ReservationDAO.TableDejaReserveeException e) {
-            req.setAttribute("erreur", e.getMessage());
-            try {
-                req.setAttribute("reservations", reservationDAO.findAll());
-                req.setAttribute("tables", tableDAO.findAll());
-            } catch (SQLException ex) {
-                throw new ServletException("Erreur d'accès à la base de données", ex);
-            }
-            req.getRequestDispatcher("/WEB-INF/views/reservations.jsp").forward(req, resp);
+            Flasher.error(req, e.getMessage());
+            resp.sendRedirect("reservations");
         } catch (SQLException e) {
             throw new ServletException("Erreur d'accès à la base de données", e);
         }

@@ -27,6 +27,9 @@
             <a href="${pageContext.request.contextPath}/commandes">🧾 Commandes</a>
             <a href="${pageContext.request.contextPath}/reservations">📅 Réservations</a>
             <a href="${pageContext.request.contextPath}/rapport" class="active">📊 Rapport</a>
+            <div style="margin-top:20px;border-top:1px solid rgba(255,255,255,0.08);padding-top:16px;">
+                <a href="${pageContext.request.contextPath}/logout" style="color:rgba(255,255,255,0.5);">🚪 Déconnexion</a>
+            </div>
         </nav>
         <div class="sidebar-footer">&copy; 2026 Restaurant Management System</div>
     </aside>
@@ -42,7 +45,6 @@
             <p>Analyse des performances du restaurant</p>
         </div>
 
-        <!-- Statistique clé -->
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-label">💰 Recette totale</div>
@@ -50,7 +52,6 @@
             </div>
         </div>
 
-        <!-- Histogramme -->
         <div class="card">
             <div class="card-header">
                 <h2>📊 Recettes des 6 derniers mois</h2>
@@ -60,17 +61,13 @@
             </div>
         </div>
 
-        <!-- Top 10 -->
         <div class="card">
             <div class="card-header">
                 <h2>🏆 Top 10 des plats les plus vendus</h2>
             </div>
             <c:choose>
                 <c:when test="${empty top10}">
-                    <div class="empty-state">
-                        <div class="empty-icon">📋</div>
-                        <p>Aucune vente enregistrée pour le moment.</p>
-                    </div>
+                    <div class="empty-state"><div class="empty-icon">📋</div><p>Aucune vente enregistrée pour le moment.</p></div>
                 </c:when>
                 <c:otherwise>
                     <div class="table-wrapper">
@@ -87,8 +84,8 @@
                                 <c:forEach var="item" items="${top10}" varStatus="status">
                                     <tr>
                                         <td><strong>${status.count}</strong></td>
-                                        <td>${item[0]}</td>
-                                        <td>${item[1]}</td>
+                                        <td><c:out value="${item[0]}" /></td>
+                                        <td><c:out value="${item[1]}" /></td>
                                         <td><strong>${item[2]}</strong></td>
                                     </tr>
                                 </c:forEach>
@@ -104,7 +101,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             const labels = [${moisLabels}];
             const values = [${moisValeurs}];
-            
+
             if (labels.length > 0 && values.length > 0) {
                 const ctx = document.getElementById('chartRecette').getContext('2d');
                 new Chart(ctx, {
@@ -123,17 +120,11 @@
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false }
-                        },
+                        plugins: { legend: { display: false } },
                         scales: {
                             y: {
                                 beginAtZero: true,
-                                ticks: {
-                                    callback: function(value) {
-                                        return value.toLocaleString('fr-FR') + ' Ar';
-                                    }
-                                }
+                                ticks: { callback: function(value) { return value.toLocaleString('fr-FR') + ' Ar'; } }
                             }
                         }
                     }
