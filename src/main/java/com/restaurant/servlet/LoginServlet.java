@@ -30,7 +30,7 @@ public class LoginServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/");
             return;
         }
-
+        req.setAttribute("error", null);
         req.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(req, resp);
     }
 

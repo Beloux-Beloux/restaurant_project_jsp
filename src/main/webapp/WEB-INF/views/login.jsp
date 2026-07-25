@@ -74,7 +74,6 @@
         <c:if test="${not empty error}">
             <div class="alert alert-error">⚠️ <c:out value="${error}" /></div>
         </c:if>
-
         <form action="${pageContext.request.contextPath}/login" method="post">
             <div class="form-group">
                 <label for="username">Identifiant</label>
