@@ -20,7 +20,7 @@ ENV AUTH_PASSWORD=admin123
 
 EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
-    CMD curl -f http://localhost:8080/login || exit 1
+# On supprime le HEALTHCHECK Docker
+# (Render gère ses propres healthchecks sur le port public)
 
 CMD ["catalina.sh", "run"]
